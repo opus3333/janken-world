@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>じゃんけん世界大会</title>
+<meta name="description" content="優勝賞金100億ドル。世界人口の99%が参加するじゃんけんトーナメントを、地区大会から勝ち抜け。一度でも負けたら即敗退。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="じゃんけん世界大会">
+<meta property="og:description" content="賞金100億ドル。約81億人が参加する史上最大のじゃんけんトーナメント。全33試合、負けたら即敗退。">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="じゃんけん世界大会">
+<meta name="twitter:description" content="賞金100億ドル。約81億人が参加する史上最大のじゃんけんトーナメント。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* 方向性: 大会ポスター。墨色の舞台に、大会ごとに色が変わる一色のスポットライト。 */
+:root{
+  --bg:#0d0e12; --panel:#171922; --panel2:#20232f; --line:#2c303d;
+  --ink:#f3efe6; --muted:#9b9fae;
+  --accent:#ff4d5a; --accent-ink:#ffffff;
+  --good:#5ee08a; --bad:#ff6b7a; --draw:#e8dfb8;
+  --display:'Dela Gothic One','Hiragino Sans','Yu Gothic',sans-serif;
+  --body:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif;
+  color-scheme:dark;
+}
+body[data-stage="0"]{--accent:#86d06f;--accent-ink:#0d1a0b}
+body[data-stage="1"]{--accent:#52aef0;--accent-ink:#06121c}
+body[data-stage="2"]{--accent:#ff4d5a;--accent-ink:#ffffff}
+body[data-stage="3"]{--accent:#f7a942;--accent-ink:#1c1103}
+body[data-stage="4"]{--accent:#ffd45e;--accent-ink:#1c1503}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+   radial-gradient(120% 55% at 50% -10%, color-mix(in srgb,var(--accent) 28%,transparent), transparent 70%),
+   radial-gradient(60% 40% at 0% 100%, color-mix(in srgb,var(--accent) 10%,transparent), transparent 70%);}
+#app{position:relative;max-width:460px;margin:0 auto;min-height:100%;padding:max(14px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+h1,h2,h3,p{margin:0}
+.disp{font-family:var(--display);font-weight:400;letter-spacing:.02em}
+.kicker{font-size:12px;letter-spacing:.2em;color:var(--accent);font-weight:700}
+.muted{color:var(--muted)}
+
+/* title */
+.title-h{font-family:var(--display);font-size:clamp(42px,14vw,64px);line-height:1.05;margin-top:6px;text-wrap:balance}
+.title-h em{font-style:normal;color:var(--accent);display:block;text-shadow:0 0 28px color-mix(in srgb,var(--accent) 55%,transparent)}
+.lead{color:var(--muted);font-size:15px}
+.steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps{gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
+.steps li{display:grid;grid-template-columns:22px 1fr auto auto;align-items:center;gap:10px;background:var(--panel);padding:7px 12px;font-size:14px}
+.steps li+li{border-top:1px solid var(--line)}
+.steps em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+.steps .n{font-family:var(--display);font-size:16px;color:var(--c,var(--accent))}
+.steps b{font-weight:900}
+.steps small{color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* buttons */
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:900;font-size:18px;min-height:56px;padding:0 20px;border-radius:14px;background:var(--accent);color:var(--accent-ink);width:100%;box-shadow:0 6px 0 color-mix(in srgb,var(--accent) 55%,#000);transition:transform .08s, box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--accent) 55%,#000)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:700;font-size:15px;min-height:48px}
+.btn.ghost:active{transform:none;background:var(--panel)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:700}
+details ul{margin:8px 0 2px;padding-left:1.2em;color:var(--muted);font-size:14px}
+details li{margin:4px 0}
+
+/* top status */
+.top{display:flex;flex-direction:column;gap:10px}
+.ladder{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.ladder li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--muted);position:relative}
+.ladder .dot{width:100%;height:6px;border-radius:3px;background:var(--line)}
+.ladder .done .dot{background:var(--accent);opacity:.55}
+.ladder .now .dot{background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.ladder .now{color:var(--ink)}
+.status{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.hearts{letter-spacing:.12em;color:#ff5a78;font-size:18px}
+.hearts .off{color:#4a4d5c}
+.chips{display:flex;gap:6px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.chip b{color:var(--accent)}
+
+/* hub */
+.stage-name{font-family:var(--display);font-size:clamp(38px,12.5vw,54px);line-height:1.1;text-shadow:0 0 30px color-mix(in srgb,var(--accent) 45%,transparent)}
+.venue{color:var(--muted);font-size:14px}
+.crowd{display:inline-block;margin-top:4px;color:var(--accent);font-weight:900;font-size:14px}
+.pips{display:flex;gap:6px}
+.pips i{flex:1;height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
+.pips i.done{background:color-mix(in srgb,var(--accent) 30%,var(--panel));border-color:var(--accent);color:var(--ink)}
+.pips i.now{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.round-label{font-size:12px;letter-spacing:.18em;color:var(--accent);font-weight:900}
+.opp-name{font-family:var(--display);font-size:28px;line-height:1.2}
+.opp-title{color:var(--muted);font-size:14px}
+.quote{border-left:3px solid var(--accent);padding:2px 0 2px 10px;font-weight:700}
+.scout{background:var(--panel2);border-radius:10px;padding:10px 12px;font-size:14px}
+.scout b{display:block;font-size:11px;letter-spacing:.15em;color:var(--accent);margin-bottom:2px}
+.note{background:color-mix(in srgb,var(--bad) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--bad) 50%,transparent);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px}
+
+/* match */
+.match{display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(24px,env(safe-area-inset-bottom)))}
+.prog{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--muted)}
+.prog .bar{flex:1;display:grid;grid-template-columns:repeat(33,1fr);gap:2px}
+.prog .bar i{height:5px;border-radius:2px;background:var(--line)}
+.prog .bar i.done{background:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.prog .bar i.now{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.prog .bar i.cut{margin-left:4px}
+.boss{display:inline-block;margin-left:6px;vertical-align:3px;font-family:var(--body);font-size:11px;font-weight:900;letter-spacing:.1em;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:1px 7px}
+.opp-sub{color:var(--muted);font-size:12px;margin-top:2px}
+.prev{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:5px;padding-top:5px;white-space:nowrap;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.prev b{color:var(--ink);font-size:13px}
+.hist{display:flex;justify-content:center;gap:4px;min-height:40px;align-items:center}
+.hist .h{display:flex;flex-direction:column;align-items:center;font-size:17px;line-height:1.15;padding:2px 4px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+.hist .h.w{border-color:var(--good)}.hist .h.l{border-color:var(--bad)}
+.hist .lbl{display:flex;flex-direction:column;font-size:10px;color:var(--muted);line-height:2.1;margin-right:2px;text-align:right}
+.hist .empty{font-size:12px;color:var(--muted)}
+.rule{font-size:12px;font-weight:900;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 8px}
+.keys{display:none;text-align:center;font-size:11px;color:var(--muted)}
+@media (hover:hover) and (pointer:fine){.keys{display:block}}
+.m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.m-head .opp-name{font-size:22px}
+.score{display:flex;align-items:center;justify-content:center;gap:16px}
+.pp{display:flex;gap:6px}
+.pp i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:transparent}
+.pp i.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px var(--accent)}
+.pp.s{gap:4px}.pp.s i{width:12px;height:12px}
+.pp.o i.on{background:#fff;border-color:#fff;box-shadow:none}
+.score .who{font-size:12px;font-weight:700;color:var(--muted)}
+.arena{position:relative;flex:1 1 0;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:20px;padding:10px 10px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;min-height:128px}
+.side{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.hand{width:min(28vw,13dvh,124px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:min(13vw,6.5dvh,58px);background:var(--bg);border:3px solid var(--line);transition:border-color .2s, box-shadow .2s}
+.hand.o span{display:inline-block;transform:scaleX(-1)}
+.hand.win{border-color:var(--good);box-shadow:0 0 24px color-mix(in srgb,var(--good) 60%,transparent)}
+.hand.lose{opacity:.55}
+.vs{font-family:var(--display);color:var(--muted);font-size:18px}
+.shake span{animation:shake .25s ease-in-out 2}
+@keyframes shake{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.hand.o.shake span{animation-name:shake-o}
+@keyframes shake-o{0%,100%{transform:scaleX(-1) translateY(0)}50%{transform:scaleX(-1) translateY(-14px)}}
+.banner{position:absolute;left:0;right:0;bottom:-18px;text-align:center;pointer-events:none}
+.banner span{display:inline-block;font-family:var(--display);font-size:30px;padding:2px 18px;border-radius:12px;background:var(--bg);border:2px solid currentColor;animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
+.banner .w{color:var(--good)}.banner .l{color:var(--bad)}.banner .d{color:var(--draw)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.msg{text-align:center;min-height:26px;margin-top:6px;font-weight:900;font-size:17px;line-height:1.5}
+.hintline{text-align:center;min-height:21px;font-size:14px;color:var(--accent);font-weight:700}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pick{appearance:none;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;border-radius:18px;padding:8px 0 6px;min-height:72px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;transition:transform .08s,border-color .15s}
+.pick .e{font-size:min(40px,6dvh);line-height:1.1}
+.pick .t{font-weight:900;font-size:14px}
+.pick:active{transform:scale(.95);border-color:var(--accent)}
+.pick.glow{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 0 22px color-mix(in srgb,var(--accent) 50%,transparent)}
+.pick[disabled]{opacity:.45;pointer-events:none}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.skill{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-weight:700;font-size:14px;border-radius:12px;min-height:46px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.3}
+.skill small{font-weight:400;color:var(--muted);font-size:11px}
+.skill.armed{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.skill.armed small{color:inherit}
+.skill[disabled]{opacity:.4}
+
+/* clear / out / champ */
+.big{font-family:var(--display);font-size:clamp(40px,13vw,58px);line-height:1.1;text-wrap:balance}
+.center{text-align:center;align-items:center}
+.reward{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.reward .chip{font-size:15px;padding:4px 14px}
+.cert{border:2px solid var(--accent);border-radius:18px;padding:20px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 14%,var(--panel)),var(--panel));text-align:center;display:flex;flex-direction:column;gap:6px;box-shadow:0 0 40px color-mix(in srgb,var(--accent) 35%,transparent)}
+.cert .big{color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+.stats div{background:var(--bg);border-radius:10px;padding:8px}
+.stats b{display:block;font-family:var(--display);font-size:22px;font-weight:400}
+.stats small{color:var(--muted);font-size:12px}
+.spacer{flex:1}
+.rules3{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rules3 li{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:14px;line-height:1.5}
+.rules3 li::before{content:attr(data-n);font-family:var(--display);color:var(--accent);font-size:15px}
+.recs{display:flex;gap:8px}
+.recs div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.recs small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.recs b{font-size:15px;font-weight:900}
+.row2{display:grid;grid-template-columns:1fr auto;gap:8px}
+.newbest{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:13px;border-radius:999px;padding:3px 12px}
+.snd:not(.btn){appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px;cursor:pointer;white-space:nowrap;align-self:flex-start}
+.arena.fw{animation:fw .5s ease both}
+.arena.fl{animation:fl .4s ease both}
+.arena.fd{animation:fd .3s ease both}
+@keyframes fw{0%{box-shadow:0 0 0 0 var(--good)}40%{box-shadow:0 0 46px 6px color-mix(in srgb,var(--good) 70%,transparent);transform:scale(1.02)}100%{box-shadow:none;transform:none}}
+@keyframes fl{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes fd{50%{transform:scale(.985)}}
+@media (prefers-reduced-motion:reduce){.arena.fw,.arena.fl,.arena.fd{animation:none}}
+.tw{width:100%;resize:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px;line-height:1.5}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+
+@media (prefers-reduced-motion:reduce){
+  #app,.banner span{animation:none}
+  .shake span{animation-duration:.01s}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="fx"></canvas>
+<script>
+// ==LOGIC==
+const HAND = ['✊','✌️','✋'];
+const HN = ['グー','チョキ','パー'];
+const beats = h => (h + 2) % 3;           // hに勝つ手
+const judge = (a, b) => a === b ? 0 : (a === beats(b) ? 1 : -1); // aから見た勝敗
+const rnd3 = () => Math.floor(Math.random() * 3);
+
+const STAGES = [
+  { key:'district', short:'地区', name:'地区大会', venue:'町の公民館・畳の大広間', crowd:'観客 87人', stageNo:1,
+    rounds:[
+      { name:'町内会長 田中', title:'今年で連続12回目の出場', quote:'ワシの人生はグーじゃ。', ai:'bias', h:0, p:0.85, hint:'グーを出す回数が多い。' },
+      { name:'八百屋のケンさん', title:'商店街代表', quote:'お客さんの真似をするのが商売の基本さ。', ai:'copy', p:0.85, hint:'あなたが直前に出した手と同じ手を出してくる。' , open:2},
+      { name:'小学生王者 ミライ', title:'地区最年少・10歳', quote:'おじさん、さっきの手、覚えてるよ。', ai:'beatLast', p:0.9, hint:'あなたが直前に出した手に勝つ手を出してくる。' , open:1},
+    ]},
+  { key:'pref', short:'県', name:'県大会', venue:'県立総合体育館', crowd:'観客 4,200人', stageNo:2,
+    rounds:[
+      { name:'漁師の マサ', title:'沖で鍛えた動体視力', quote:'波と一緒でな、はさみ（チョキ）は切れ味が命だ。', ai:'bias', h:1, p:0.85, hint:'チョキが多い。' },
+      { name:'温泉女将 ハナ', title:'おもてなし日本代表', quote:'お客さんの好みは、全部覚えてます。', ai:'freq', p:0.8, hint:'あなたがよく出す手を数えて、それに勝つ手を出してくる。' , open:2},
+      { name:'県王者 剛', title:'三年連続・県大会優勝', quote:'お前の考えてることは、全部お見通しだ。', ai:'beatLast', p:0.95, hint:'あなたが直前に出した手に勝つ手を、ほぼ確実に出してくる。' , open:0},
+    ]},
+  { key:'national', short:'全国', name:'全国大会', venue:'超巨大アリーナ・全国中継', crowd:'観客 18,000人', stageNo:3,
+    rounds:[
+      { name:'北の代表 雪丸', title:'北海道・東北ブロック代表', quote:'鏡みたいに、君を映すだけ。', ai:'copy', p:0.75, hint:'あなたが直前に出した手と同じ手を出してくる。' , open:1},
+      { name:'関東代表 アキラ', title:'都心のカリスマ', quote:'チョキ？ あんな尖った手、出さないよ。', ai:'never', x:1, p:0.85, hint:'チョキはまず出さない。' },
+      { name:'浪速のテツ', title:'関西代表・笑いの取れる男', quote:'あいこはボケ、次はツッコミや！', ai:'drawBeat', p:0.85, hint:'あいこになると、次はあいこの手に勝つ手を出しがち。' , open:0},
+      { name:'全国王者 剣崎', title:'無敗の十年', quote:'お前の癖はもう数えた。', ai:'freq', p:0.65, hint:'あなたがよく出す手を数えて、それに勝つ手を出す。同じ手ばかりだと狙われる。' , open:0},
+    ]},
+  { key:'asia', short:'アジア', name:'アジア大会', venue:'アジア12か国で同時中継', crowd:'観客 120,000人', stageNo:4,
+    rounds:[
+      { name:'ミンジュン', title:'韓国代表・元eスポーツ選手', quote:'反応速度なら負けません。', ai:'beatLast', p:0.8, hint:'あなたの前の手に勝つ手を、かなり高い確率で出す。' , open:1},
+      { name:'バータル', title:'モンゴル代表・草原の拳', quote:'風も、拳も、まっすぐだ。', ai:'bias', h:0, p:0.7, hint:'グーが非常に多い。' },
+      { name:'ラージ', title:'インド代表・暗算の天才', quote:'残った手が、答えです。', ai:'third', p:0.85, hint:'自分の前の手とも、あなたの前の手とも違う手を出しがち。' , open:2},
+      { name:'アジア王者 チェン', title:'中国代表・五連覇', quote:'ここから先は、世界だ。', ai:'freq', p:0.75, hint:'あなたの手の偏りを正確に数えてくる。手を散らせ。' , open:0},
+    ]},
+  { key:'world', short:'世界', name:'世界大会', venue:'世界190か国で生中継', crowd:'視聴 70億人', stageNo:5,
+    rounds:[
+      { name:'ガブリエル', title:'ブラジル代表・サンバの国から', quote:'リズムに乗れば、勝てるのさ！', ai:'cycle', dir:-1, hint:'グー→パー→チョキの順で出し続ける。' },
+      { name:'チディ', title:'ナイジェリア代表', quote:'やられたら、やり返す。', ai:'loserBeat', p:0.85, hint:'負けると、次は自分を負かした手に勝つ手を出しがち。' , open:1},
+      { name:'ソフィー', title:'フランス代表・心理学者', quote:'あなたの「迷い」が見えるわ。', ai:'mix', mix:[{ai:'beatLast',p:0.85, open:2},{ai:'psycho',p:0.85}], hint:'「前の手に勝つ」と「裏をかく」を気分で切り替える。' },
+      { name:'ジャック', title:'アメリカ代表・データ分析官', quote:'全試合のログは頭に入ってる。', ai:'freq', p:0.85, hint:'あなたの出した手の統計で狙ってくる。直近の偏りに注意。' , open:1},
+      { name:'ゼロ', title:'賞金100億ドルの提供者・無敗の大富豪', quote:'……最初はグー。', ai:'mix', mix:[{ai:'freq',p:0.9, open:0},{ai:'psycho',p:0.9},{ai:'beatLast',p:0.9},{ai:'random'}], hint:'癖が読めない。直感と気合に頼れ。', boss:true },
+    ]},
+];
+
+let TRICK_ON = true; // 癖を裏切る行動のオン/オフ（シミュレーション用）
+function aiBase(o, st) {
+  // st: {p:[プレイヤーの手(直前の手は前の試合から持ち越し)], o:[この相手の手], res:[この相手から見た勝敗], gp:[プレイヤー全体の手履歴], n, start}
+  const last = a => a[a.length - 1];
+  const gl = st.gp.length;
+  switch (o.ai) {
+    case 'random': return rnd3();
+    case 'bias': return Math.random() < o.p ? o.h : rnd3();
+    case 'cycle': return (((st.start + o.dir * st.n) % 3) + 3) % 3;
+    case 'beatLast': return st.p.length && Math.random() < o.p ? beats(last(st.p)) : rnd3();
+    case 'copy': return st.p.length && Math.random() < o.p ? last(st.p) : rnd3();
+    case 'loseLast': return st.p.length && Math.random() < o.p ? (last(st.p) + 1) % 3 : rnd3();
+    case 'beat2': return gl >= 2 && Math.random() < o.p ? beats(st.gp[gl - 2]) : rnd3();
+    case 'stubborn': return st.o.length && Math.random() < o.p ? last(st.o) : rnd3();
+    case 'noRepeat': return st.o.length && Math.random() < o.p ? (last(st.o) + 1 + (Math.random() < 0.5 ? 0 : 1)) % 3 : rnd3();
+    case 'pairs': {
+      if (!st.o.length || Math.random() > o.p) return rnd3();
+      return st.o.length % 2 === 1 ? last(st.o) : (last(st.o) + 1) % 3;
+    }
+    case 'winStay': {
+      if (!st.o.length) return rnd3();
+      const l = last(st.o), r = last(st.res);
+      if (r === 1) return l;
+      if (r === -1) return (l + 1) % 3;
+      return rnd3();
+    }
+    case 'psycho': return st.o.length && Math.random() < o.p ? (last(st.o) + 1) % 3 : rnd3();
+    case 'freq': {
+      const g = st.gp.slice(-12);
+      if (g.length < 3 || Math.random() > o.p) return rnd3();
+      const c = [0, 0, 0]; g.forEach(h => c[h]++);
+      const mx = Math.max(...c);
+      const tops = [0, 1, 2].filter(i => c[i] === mx);
+      return beats(tops[Math.floor(Math.random() * tops.length)]);
+    }
+    case 'mix': return aiPick(o.mix[Math.floor(Math.random() * o.mix.length)], st);
+    // ---- 頭を使う癖（条件つき・除外・組み合わせ）
+    case 'never': { if (Math.random() > o.p) return rnd3(); const c = [0, 1, 2].filter(h => h !== o.x); return c[Math.floor(Math.random() * 2)]; }
+    case 'alt': return Math.random() < o.p ? (st.o.length % 2 === 0 ? o.a : o.b) : rnd3();
+    case 'drawBeat': return st.res.length && last(st.res) === 0 && Math.random() < o.p ? beats(last(st.o)) : rnd3();
+    case 'drawStay': return st.res.length && last(st.res) === 0 && Math.random() < o.p ? last(st.o) : rnd3();
+    case 'drawLose': return st.res.length && last(st.res) === 0 && Math.random() < o.p ? (last(st.o) + 1) % 3 : rnd3();
+    case 'avoidYou': { if (!st.p.length || Math.random() > o.p) return rnd3(); const c = [0, 1, 2].filter(h => h !== last(st.p)); return c[Math.floor(Math.random() * 2)]; }
+    case 'third': {
+      if (!st.o.length || !st.p.length || Math.random() > o.p) return rnd3();
+      const a = last(st.o), b = last(st.p);
+      if (a !== b) return 3 - a - b;
+      const c = [0, 1, 2].filter(h => h !== a); return c[Math.floor(Math.random() * 2)];
+    }
+    case 'prevBeater': return st.o.length && Math.random() < o.p ? beats(last(st.o)) : rnd3();
+    case 'loserCopy': {
+      if (!st.o.length || Math.random() > o.p) return rnd3();
+      const r = last(st.res); return r === -1 ? last(st.p) : r === 1 ? last(st.o) : rnd3();
+    }
+    case 'loserBeat': {
+      if (!st.o.length || Math.random() > o.p) return rnd3();
+      const r = last(st.res); return r === -1 ? beats(last(st.p)) : rnd3();
+    }
+    case 'loseStay': {
+      if (!st.o.length || Math.random() > o.p) return rnd3();
+      const r = last(st.res); return r === -1 ? last(st.o) : r === 1 ? (last(st.o) + 1) % 3 : rnd3();
+    }
+  }
+  return rnd3();
+}
+function aiPick(o, st) {
+  // 試合の最初の一手は「出しがちな最初の手」(open) で出す。記録がまだない相手でも読めるように
+  const h = (o.open !== undefined && !st.o.length && Math.random() < o.op) ? o.open : aiBase(o, st);
+  // 癖を信じて読んだ相手の裏をかく：読まれた手(beats(h))に勝つ手を出す
+  if (TRICK_ON && o.trick && Math.random() < o.trick) return (h + 1) % 3;
+  return h;
+}
+const roundLabel = (i, n) => { const k = n - 1 - i; return k === 0 ? '決勝' : k === 1 ? '準決勝' : k === 2 ? '準々決勝' : `${i + 1}回戦`; };
+const needFor = (s, r) => s <= 1 ? 1 : s <= 3 ? 2 : 2 + r; // 地区・県:1本 / 全国・アジア:2本 / 世界:2本から1戦ごとに+1
+
+// ---- 難易度の調整つまみ ----
+const MOOK_P = 0.9;                              // 予選相手の癖の強さ（大会ごとの倍率 SCALE_P で薄まる）
+const SCALE_P = [1.15, 0.97, 0.68, 0.31, 0.83]; // 試合ごとに記録リセット・最初の一手の癖ありで再調整（腕0.8の想定で 地区1/3・県1/5・全国1/7・アジア1/9・世界1/11）                 // 大会ごとの「癖の読みやすさ」倍率
+const TRICK = [0.06, 0.1, 0.25, 0.35, 0.4];     // 癖を裏切る確率
+const START_KAN = 2, START_KI = 2;               // 直感・気合の初期数
+const GAIN_KAN = 0, GAIN_KI = 0;                 // 大会ごとの増加数（0＝増えない。ただし大会を勝つと初期数まで補充）
+const KAN_ACC = 0.65;                            // 直感の的中率
+const OPEN_P = 0.85;                             // 最初の一手の癖の強さ（SCALE_Pで大会ごとに薄まる）
+
+const POOL = [
+  ['駄菓子屋のおばちゃん','自治会の鈴木さん','新聞配達の少年','ラーメン店主 大将','郵便局員 山本','銭湯のご主人','神主の息子 蒼','高校生 ユウタ','公民館の館長','カラオケ常連 マツ','犬の散歩おじさん','学童の先生 みどり','書道教室の師範','町工場の社長','夜勤明けのナース 彩'],
+  ['青森代表 リンゴ農家 太一','新潟代表 米農家 源さん','愛知代表 喫茶店マスター','福岡代表 屋台の大将','沖縄代表 三線の名人','高知代表 カツオ漁師','長野代表 そば打ち職人','岡山代表 桃農家 モモ子','北海道代表 酪農家 ゆき','京都代表 老舗の若旦那','広島代表 お好み焼き名人','熊本代表 くまモン推し 愛','静岡代表 茶農家 宗一','秋田代表 なまはげ役 剛志'],
+  ['東北代表 大吾','北陸代表 雪乃','東海代表 虎徹','近畿代表 まる','中国代表 瀬戸','四国代表 遍路','九州代表 隼人','沖縄代表 カイ','関東代表 ミドリ','北海道代表 ケンタ','甲信越代表 らいら','山陰代表 砂丘','東京代表 ビル街のサラリーマン','大阪代表 たこ焼き名人'],
+  ['タイ代表 ソムチャイ','ベトナム代表 ミン','フィリピン代表 ジョイ','インドネシア代表 ブディ','マレーシア代表 アイシャ','シンガポール代表 ウェイ','台湾代表 ジェイ','カザフスタン代表 アルマン','イラン代表 ダリウス','トルコ代表 エミン','インド代表 プリヤ','ネパール代表 ラム','カンボジア代表 ソク','ウズベキスタン代表 ティムール'],
+  ['イタリア代表 マルコ','スペイン代表 カルロス','ドイツ代表 ハンス','メキシコ代表 ルチア','アルゼンチン代表 ディエゴ','エジプト代表 ヌール','南アフリカ代表 テンバ','カナダ代表 エマ','オーストラリア代表 オリー','ケニア代表 ジョモ','ノルウェー代表 エリク','ポーランド代表 ヤン','ペルー代表 イネス','ギリシャ代表 ニコス','アイルランド代表 ショーン'],
+];
+const MOOK_QUOTE = [
+  ['緊張で手汗がすごい。','優勝より、お弁当が楽しみ。','手加減はしないよ。'],
+  ['県の看板を背負ってきた。','地元の応援団が来てるんだ。','負けられない理由がある。'],
+  ['全国の猛者が集まってるな。','ここからが本番だ。','遠征費、取り返さないと。'],
+  ['国旗の重みが違う。','通訳なしで勝負しよう。','手の言葉は万国共通だ。'],
+  ['世界中が見ている。','予選？ 準備運動だよ。','ここまで来たら、もう引けない。'],
+];
+// 勝者のひとこと（癖の種類ごと）
+const WIN_LINE = {
+  bias: o => `${HN[o.h]}は裏切らないんだ。ごめんね。`,
+  beatLast: () => 'あなたの前の手、全部見てましたよ。',
+  copy: () => '真似しただけなのに、勝っちゃった。',
+  loseLast: () => 'わざと負けるつもりだったんだけど…あれ？',
+  beat2: () => '二手前のことを、私は忘れない。',
+  stubborn: () => '同じ手、気持ちいいんです。',
+  noRepeat: () => '同じ手は二度出さない主義でね。',
+  pairs: () => 'ペアで出すと運がいいんだ。',
+  psycho: () => '裏の裏の、そのまた裏だよ。',
+  winStay: () => '勝ち続けると、手が止まらなくなる。',
+  cycle: () => '回してたら、勝ってた。',
+  freq: () => '数えてたよ、あなたの手の数。',
+  random: () => 'カンだよ、カン。',
+  never: o => `${HN[o.x]}は出さないって、書いてあったでしょ？`,
+  alt: () => '交互に出してただけ。気づいた？',
+  drawBeat: () => 'あいこの次は、上をいく。基本だよ。',
+  drawStay: () => 'あいこでも、手は変えない主義。',
+  drawLose: () => 'あいこの次は一歩引く。それが大人。',
+  avoidYou: () => 'あなたと同じ手は出さないって決めてるの。',
+  third: () => '三つ目の手。残り物には福がある。',
+  prevBeater: () => '自分の前の手に勝つ。自分超えってやつさ。',
+  loserCopy: () => '負けた手は、盗んで使う。',
+  loserBeat: () => 'やられたら、やり返す。それだけ。',
+  loseStay: () => '負けても曲げない。それが私の手。',
+};
+const NAMED_WIN = {
+  '町内会長 田中': 'ほっほっほ。グーは裏切らんのじゃ。',
+  '八百屋のケンさん': 'お客さんの真似をしたら、勝っちゃった。',
+  '小学生王者 ミライ': 'おじさん、さっきの手、バレバレだったよ？',
+  '漁師の マサ': 'ハサミは切れ味が命。言ったよね？',
+  '温泉女将 ハナ': 'あら、お客様の手は全部お見通しですよ。',
+  '県王者 剛': '言っただろう。全部お見通しだと。',
+  '北の代表 雪丸': '鏡に映った自分に負けた気分は、どうだい？',
+  '関東代表 アキラ': 'チョキは出さないって言ったよね？ 読めなかった？',
+  '浪速のテツ': 'あいこの次はツッコミや言うたやろ！ 笑ろてや！',
+  '全国王者 剣崎': 'お前の癖はもう数えた、と言ったはずだ。',
+  'ミンジュン': '反応速度なら、負けません。',
+  'バータル': '風も、拳も、まっすぐ。それだけだ。',
+  'ラージ': '残った手が答え。簡単な引き算です。',
+  'アジア王者 チェン': 'ここから先は世界。君は、ここまでだ。',
+  'ガブリエル': 'リズムに乗れなかったね！ サンバから練習して！',
+  'チディ': 'やられたら、やり返す。言ったとおりだ。',
+  'ソフィー': 'あなたの「迷い」、全部見えていたわ。',
+  'ジャック': '全試合のログ、ありがとう。いいデータになった。',
+  'ゼロ': '……退屈じゃなかった。また、最初から来い。',
+};
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// 大会ごとに出る癖の種類（地区・県は1本勝負なので、最初の一手から読める癖だけ）
+// 地区・県は1本勝負なので「最初の一手」と「あいこの後」で読める癖、全国から先は勝ち負けの後で変わる癖も混ぜる
+const MOOK_TYPES = [
+  ['bias', 'never', 'drawBeat', 'drawStay', 'drawLose', 'beatLast', 'copy', 'loseLast', 'avoidYou'],
+  ['bias', 'never', 'drawBeat', 'drawStay', 'drawLose', 'beatLast', 'copy', 'loseLast', 'avoidYou', 'third'],
+  ['never', 'alt', 'psycho', 'prevBeater', 'winStay', 'loseStay', 'loserCopy', 'loserBeat', 'third', 'avoidYou', 'drawBeat', 'stubborn', 'noRepeat', 'pairs', 'freq', 'beat2'],
+  ['alt', 'psycho', 'prevBeater', 'winStay', 'loseStay', 'loserCopy', 'loserBeat', 'third', 'avoidYou', 'drawLose', 'cycle', 'pairs', 'freq', 'beat2', 'noRepeat'],
+  ['psycho', 'prevBeater', 'winStay', 'loseStay', 'loserCopy', 'loserBeat', 'third', 'avoidYou', 'drawBeat', 'cycle', 'pairs', 'freq', 'beat2', 'alt'],
+];
+function makeAI(type, rng, p) {
+  switch (type) {
+    case 'bias': return { ai: 'bias', h: Math.floor(rng() * 3), p };
+    case 'cycle': return { ai: 'cycle', dir: rng() < 0.5 ? 1 : -1 };
+    case 'winStay': return { ai: 'winStay' };
+    case 'freq': return { ai: 'freq', p: p - 0.05 };
+    case 'never': return { ai: 'never', x: Math.floor(rng() * 3), p };
+    case 'alt': { const a = Math.floor(rng() * 3), b = (a + 1 + Math.floor(rng() * 2)) % 3; return { ai: 'alt', a, b, p }; }
+    default: return { ai: type, p };
+  }
+}
+function hintFor(o) {
+  switch (o.ai) {
+    case 'bias': return `${HN[o.h]}が多い。`;
+    case 'cycle': return o.dir > 0 ? 'グー→チョキ→パーの順で出し続ける。どこから始まるかは試合ごとに違う。' : 'グー→パー→チョキの順で出し続ける。どこから始まるかは試合ごとに違う。';
+    case 'beatLast': return 'あなたが直前に出した手に勝つ手を出しがち。';
+    case 'copy': return 'あなたが直前に出した手と同じ手を出しがち。';
+    case 'loseLast': return 'あなたが直前に出した手に負ける手を出しがち（わざと負けにくる）。';
+    case 'beat2': return 'あなたが2手前に出した手に勝つ手を出しがち。';
+    case 'stubborn': return '自分が前に出した手を、続けて出しがち。';
+    case 'noRepeat': return '自分が前に出した手は、まず出さない。';
+    case 'pairs': return '同じ手を2回続けてから、次の手に移る。';
+    case 'winStay': return '勝つと同じ手を続け、負けると次の手（グー→チョキ→パー→グー）にずらす。';
+    case 'psycho': return '自分の前の手の次の手（グー→チョキ→パー→グー）を出しがち。';
+    case 'freq': return 'あなたがよく出す手を数えて、それに勝つ手を出してくる。';
+    case 'never': return `${HN[o.x]}はまず出さない。`;
+    case 'alt': return `${HN[o.a]}と${HN[o.b]}を交互に出す（最初は${HN[o.a]}）。`;
+    case 'drawBeat': return 'あいこになると、次はあいこの手に勝つ手を出しがち。';
+    case 'drawStay': return 'あいこになっても、同じ手を続けがち。';
+    case 'drawLose': return 'あいこになると、次はあいこの手に負ける手を出しがち。';
+    case 'avoidYou': return 'あなたが直前に出した手は、まず出さない。';
+    case 'third': return '自分の前の手とも、あなたの前の手とも違う手を出しがち。';
+    case 'prevBeater': return '自分の前の手に勝つ手を出しがち。';
+    case 'loserCopy': return '負けると、次は自分を負かした手を真似しがち。勝つと同じ手を続ける。';
+    case 'loserBeat': return '負けると、次は自分を負かした手に勝つ手を出しがち。';
+    case 'loseStay': return '負けても同じ手を出し続け、勝つと次の手（グー→チョキ→パー→グー）に変える。';
+    default: return '癖はなさそう。完全にカンで勝負してくる。';
+  }
+}
+const ROUNDS_N = [8, 7, 6, 5, 7]; // 計33試合 = 2の33乗 ≒ 85.9億枠（世界人口の99%＝約81億人＋不戦勝）
+const T_ROUNDS = ROUNDS_N.reduce((a, b) => a + b, 0);
+const START_EXP = ROUNDS_N.map((_, s) => T_ROUNDS - ROUNDS_N.slice(0, s).reduce((a, b) => a + b, 0));
+const fieldAt = (s, i) => 2 ** (START_EXP[s] - i); // その試合の前に残っている人数
+const fmtP = n => n >= 1e8 ? (n / 1e8).toFixed(1).replace(/\.0$/, '') + '億' : n >= 1e5 ? Math.round(n / 1e4).toLocaleString('ja-JP') + '万' : n.toLocaleString('ja-JP');
+const NAMED = STAGES.map(st => st.rounds);
+function scaleP(o, k) { if (o.p !== undefined) o.p = Math.min(0.97, o.p * k); if (o.op !== undefined) o.op = Math.min(0.97, o.op * k); if (o.mix) o.mix.forEach(m => scaleP(m, k)); }
+// 大会ごとの対戦相手を組み立てる（seedを変えると予選の顔ぶれと癖が変わる）
+function buildLadder(seed) {
+  STAGES.forEach((st, s) => {
+    const rng = mulberry(seed * 7919 + s * 104729 + 13);
+    const need = ROUNDS_N[s] - NAMED[s].length;
+    const pool = POOL[s].slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const mooks = [];
+    for (let i = 0; i < need; i++) {
+      const types = MOOK_TYPES[s], ai = makeAI(types[Math.floor(rng() * types.length)], rng, MOOK_P);
+      const o = Object.assign({ mook: true, name: pool[i % pool.length], title: `${fmtP(fieldAt(s, i))}人の中の一戦`, quote: MOOK_QUOTE[s][Math.floor(rng() * 3)] }, ai);
+      o.hint = hintFor(ai); o.win = WIN_LINE[ai.ai](ai);
+      mooks.push(o);
+    }
+    const named = NAMED[s].map(o => { const c = JSON.parse(JSON.stringify(o)); c.win = NAMED_WIN[c.name] || '…また来い。'; return c; });
+    st.rounds = mooks.concat(named);
+    const orng = mulberry(seed * 31 + s * 977 + 7);
+    st.rounds.forEach(o => {
+      if (o.ai === 'bias') { o.open = o.h; o.op = o.p; }
+      else if (!['cycle', 'never', 'alt'].includes(o.ai)) { o.open = o.open !== undefined ? o.open : Math.floor(orng() * 3); o.op = OPEN_P; o.hint = `最初の一手は${HN[o.open]}が多い。その後は、${o.hint}`; }
+      scaleP(o, SCALE_P[s]); o.trick = TRICK[s]; o.hint += o.trick < 0.15 ? ' たまに癖を裏切ってくる。' : ' かなりの頻度で癖を裏切ってくる。';
+    });
+    st.entrants = fieldAt(s, 0);
+  });
+}
+buildLadder(1);
+const TOTAL_MATCHES = STAGES.reduce((a, s) => a + s.rounds.length, 0);
+const globalIdx = (s, r) => ROUNDS_N.slice(0, s).reduce((a, b) => a + b, 0) + r;
+const topText = f => f >= 1e5 ? `世界上位${topPct(f)}%` : `世界${fmtP(f)}位以内`;
+const topPct = f => { const v = f / 2 ** T_ROUNDS * 100; return v >= 10 ? String(Math.round(v)) : v >= 1 ? v.toFixed(1) : v.toLocaleString('en-US', { maximumSignificantDigits: 2, maximumFractionDigits: 20 }); }; // 指数表記(3e-3)にならないよう、常に小数で
+// ==/LOGIC==
+
+const app = document.getElementById('app');
+let G = null, M = null, scr = 'title';
+const MAXS = 5;
+
+function newGame(tries) {
+  try { localStorage.setItem('janken-plays', String((+localStorage.getItem('janken-plays') || 0) + 1)); } catch (e) {}
+  G = { stage: 0, round: 0, kan: START_KAN, ki: START_KI, note: '', gp: [], tries: tries || 1,
+        stats: { w: 0, l: 0, d: 0, mw: 0, ml: 0 }, seed: 1 };
+  G.seed = Math.floor(Math.random() * 1e9) + 1;
+  buildLadder(G.seed);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function setStage(i) { document.body.dataset.stage = i == null ? '' : i; }
+let lockUntil = 0;
+function show(html, name) { if (['out', 'clear', 'champ'].includes(name)) lockUntil = performance.now() + 700; scr = name; app.style.animation = 'none'; void app.offsetWidth; app.style.animation = ''; app.innerHTML = html; window.scrollTo(0, 0); }
+
+/* ---------- 音 ---------- */
+let AC = null, sndOn = true;
+try { sndOn = localStorage.getItem('janken-snd') !== '0'; } catch (e) {}
+function ac() {
+  if (!sndOn) return null;
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
+  return AC;
+}
+function tone(f, d, o) {
+  const a = ac(); if (!a) return; o = o || {};
+  try {
+    const t = a.currentTime + (o.at || 0), osc = a.createOscillator(), g = a.createGain();
+    osc.type = o.type || 'square'; osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.1, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    osc.connect(g); g.connect(a.destination); osc.start(t); osc.stop(t + d + 0.03);
+  } catch (e) {}
+}
+function noise(d, o) {
+  const a = ac(); if (!a) return; o = o || {};
+  try {
+    const t = a.currentTime + (o.at || 0), n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = o.f || 1400; f.Q.value = 0.7;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.08, t + d * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
+  } catch (e) {}
+}
+const cheer = k => noise(0.8 + k * 0.35, { f: 1500, vol: 0.04 + 0.025 * k });   // 歓声。大会が進むほど大きく長い
+const seq = (fs, step, d, o) => fs.forEach((f, i) => tone(f, d, Object.assign({ at: i * step }, o)));
+const SFX = {
+  tap() { tone(900, 0.04, { vol: 0.05 }); },
+  jan() { tone(330, 0.09, { type: 'sawtooth', vol: 0.11 }); },
+  ken() { tone(392, 0.09, { type: 'sawtooth', vol: 0.11 }); },
+  pon() { tone(587, 0.14, { type: 'sawtooth', vol: 0.14 }); tone(130, 0.18, { type: 'sine', to: 45, vol: 0.35 }); noise(0.08, { f: 3000, vol: 0.12 }); },
+  win() { tone(784, 0.08); tone(1175, 0.18, { at: 0.08 }); },
+  lose() { tone(220, 0.32, { type: 'sawtooth', to: 90, vol: 0.13 }); },
+  draw() { tone(523, 0.06, { vol: 0.07 }); tone(523, 0.06, { at: 0.11, vol: 0.07 }); },
+  saved() { tone(300, 0.25, { type: 'sawtooth', to: 900, vol: 0.1 }); },
+  matchWin(k) { seq([523, 659, 784, 1047], 0.07, 0.13); cheer(k); },
+  out() { seq([392, 370, 349], 0.22, 0.22, { type: 'triangle', vol: 0.2 }); tone(330, 0.7, { type: 'triangle', at: 0.66, to: 150, vol: 0.2 }); },
+  clear(k) { seq([523, 523, 523, 659, 784, 659, 784, 1047], 0.11, 0.16); cheer(k + 1); },
+  champ() { seq([523, 659, 784, 1047, 784, 1047, 1319, 1568], 0.13, 0.22); seq([262, 330, 392, 523, 392, 523, 659, 784], 0.13, 0.22, { type: 'triangle', vol: 0.14 }); noise(3.5, { f: 1500, vol: 0.16 }); },
+  kan() { tone(1200, 0.3, { type: 'sine', to: 2400, vol: 0.09 }); },
+  ki() { tone(140, 0.28, { type: 'sawtooth', to: 620, vol: 0.1 }); },
+};
+// 機械音声の掛け声（端末の読み上げ機能を低く速く鳴らす。使えない端末では電子音だけになる）
+function say(text) {
+  if (!sndOn) return;
+  try { const ss = window.speechSynthesis; if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = 1.8; u.pitch = 0.4; ss.speak(u); } catch (e) {}
+}
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const sndLabel = () => sndOn ? '音 ON' : '音 OFF';
+function toggleSnd() {
+  sndOn = !sndOn;
+  try { localStorage.setItem('janken-snd', sndOn ? '1' : '0'); if (!sndOn && window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  document.querySelectorAll('.snd').forEach(b => b.textContent = sndLabel());
+  if (sndOn) SFX.win();
+}
+
+/* ---------- title ---------- */
+function title() {
+  setStage(2);
+  let champ = 0, best = 0, plays = 0;
+  try { champ = +localStorage.getItem('janken-champ') || 0; best = +localStorage.getItem('janken-best') || 0; plays = +localStorage.getItem('janken-plays') || 0; } catch (e) {}
+  const recs = best ? `<div class="recs">
+      <div><small>自己ベスト</small><b>${champ ? '世界王者 ' + champ + '回' : stageOfField(best) + '（' + topText(best) + '）'}</b></div>
+      <div style="flex:0 0 auto"><small>挑戦</small><b>${plays}回</b></div></div>` : '';
+  show(`
+    <p class="kicker">賞金100億ドル ・ 参加者 約81億人</p>
+    <h1 class="title-h">じゃんけん<em>世界大会</em></h1>
+    <ul class="rules3">
+      <li data-n="1">相手には癖がある。読んで、勝てる手を出す。</li>
+      <li data-n="2">一度でも負けたら、地区大会からやり直し。</li>
+      <li data-n="3">全${TOTAL_MATCHES}試合を勝ち抜けば、世界王者。</li>
+    </ul>
+    ${recs}
+    <button class="btn" data-act="start">${best ? 'もう一度、挑戦する' : '大会に出場する'}</button>
+    <ol class="steps">
+      ${STAGES.map((s, i) => `<li style="--c:${['#86d06f','#52aef0','#ff4d5a','#f7a942','#ffd45e'][i]}"><span class="n">${i + 1}</span><b>${s.name}</b><em>${ROUNDS_N[i]}試合・${i <= 1 ? '1本勝負' : i <= 3 ? '2本先取' : '2〜8本先取'}</em><small>${fmtP(s.entrants)}人</small></li>`).join('')}
+    </ol>
+    <details><summary>くわしいルール</summary><ul>
+      <li>グーはチョキに、チョキはパーに、パーはグーに勝つ。あいこは数えずやり直し。</li>
+      <li>地区・県大会は1本勝負、全国・アジア大会は2本先取。世界大会は2本先取から始まり、1回戦ごとに1本ずつ増えて、決勝は8本先取。</li>
+      <li>試合画面の「相手の癖」に、相手の出し方の傾向が書いてある。「あなたの前の手」は、その試合の中で直前に出した手のこと（試合が変わるとリセット）。自分の手は自分で覚えておこう。後の大会ほど、癖を裏切ってくる相手が増える。</li>
+      <li>直感：相手の手を予感する（当たるのは約${Math.round(KAN_ACC * 100)}%）。気合：次の1手だけ、負けてもあいこになる。どちらも最初は${START_KAN}回ずつで、大会を勝ち抜くと${START_KAN}回まで補充。</li>
+      <li>キーボードでも遊べる：1・2・3で手、Qで直感、Wで気合。</li>
+    </ul></details>
+    <div class="row2">
+      <button class="btn ghost" data-act="intro">ストーリーを見る</button>
+      <button class="btn ghost snd" data-act="snd" aria-pressed="${sndOn}" style="width:auto;padding:0 18px">${sndLabel()}</button>
+    </div>
+  `, 'title');
+}
+// 残り人数から「どこまで行ったか」を言葉にする
+function stageOfField(f) {
+  if (f <= 1) return '世界王者';
+  for (let s = STAGES.length - 1; s >= 0; s--) {
+    for (let r = STAGES[s].rounds.length - 1; r >= 0; r--) if (fieldAt(s, r) === f) return STAGES[s].name + ' ' + roundLabel(r, STAGES[s].rounds.length);
+  }
+  return fmtP(f) + '人まで';
+}
+
+/* ---------- prologue ---------- */
+const STORY = [
+  { k: '20XX年', h: '賞金、\n100億ドル。', t: '世界じゃんけん機構（WJO）が、前代未聞の大会を発表した。じゃんけんで世界一になった者に、100億ドル（約1.5兆円）を贈る。' },
+  { k: 'スポンサー', h: '出どころは\n大富豪の全財産。', t: '世界一の大富豪「ゼロ」。退屈しきった彼は、全財産を賭けて言った。「私に勝てる人間を探している」' },
+  { k: '参加登録', h: '世界人口の\n99%が参加。', t: '約81億人が拳を握った。出なかった1%は、赤ちゃんと、賞金を信じなかった人たちだ。トーナメント表は2の33乗、約86億枠。余った約5億枠は不戦勝にまわされた。' },
+  { k: 'あなたの番', h: '全33試合。\n負ければ終わり。', t: '地区大会から世界大会まで、一度でも負けたら即敗退。あなたは今、町の公民館の畳の上に立っている。隣の席のおじさんが、グーを握りしめている。' },
+];
+function story(i) {
+  const p = STORY[i], last = i === STORY.length - 1;
+  setStage(2);
+  show(`
+    <div class="spacer"></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <p class="kicker">${p.k}</p>
+      <h2 class="big" style="font-size:clamp(36px,11.5vw,52px);white-space:pre-line">${p.h}</h2>
+      <p class="lead" style="font-size:16px;color:var(--ink)">${p.t}</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" data-act="${last ? 'go' : 'story'}" data-i="${i + 1}">${last ? '公民館へ向かう' : '次へ'}</button>
+    ${last ? '' : '<button class="btn ghost" data-act="go">スキップ</button>'}
+  `, 'story');
+}
+
+const SHARE_URL = (() => { try { return /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname) ? location.origin + location.pathname : ''; } catch (e) { return ''; } })(); // 自前のサイトで公開したときだけ、そのURLをシェア文に入れる
+const escH = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function shareBtn(text) {
+  const full = text + (SHARE_URL ? '\n' + SHARE_URL : '');
+  const u = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + (SHARE_URL ? '&url=' + encodeURIComponent(SHARE_URL) : '');
+  return `<div class="card" style="gap:8px">
+    <p class="round-label">結果ツイート</p>
+    <textarea id="tw" class="tw" readonly rows="4">${escH(full)}</textarea>
+    <button class="btn" data-act="copy" id="cpy" style="min-height:48px;font-size:16px">結果をコピー</button>
+    <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" href="${u}" target="_blank" rel="noopener">Xで投稿画面を開く</a>
+  </div>`;
+}
+async function copyTweet() {
+  const ta = $('tw'), b = $('cpy');
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+  if (!ok) { try { ta.focus(); ta.select(); ta.setSelectionRange(0, 9999); ok = document.execCommand('copy'); } catch (e) {} }
+  b.textContent = ok ? 'コピーしました' : '上の文を長押ししてコピー';
+  if (!ok) { ta.focus(); ta.select(); }
+  setTimeout(() => { b.textContent = '結果をコピー'; }, 2200);
+}
+
+/* ---------- hub ---------- */
+function status() {
+  return `<div class="status"><span class="muted">${G.tries}回目の挑戦</span><span class="chips"><span class="chip">直感 <b>${G.kan}</b></span><span class="chip">気合 <b>${G.ki}</b></span></span></div>`;
+}
+function ladder() {
+  return `<ol class="ladder">${STAGES.map((s, i) => `<li class="${i < G.stage ? 'done' : i === G.stage ? 'now' : ''}"><span class="dot"></span>${s.short}</li>`).join('')}</ol>`;
+}
+function hub() {
+  const st = STAGES[G.stage], n = st.rounds.length, opp = st.rounds[G.round], need = needFor(G.stage, G.round);
+  setStage(G.stage);
+  const note = G.note ? `<div class="note">${G.note}</div>` : '';
+  G.note = '';
+  show(`
+    <div class="top">${ladder()}${status()}</div>
+    <div>
+      <p class="kicker">STAGE ${st.stageNo} / ${STAGES.length}</p>
+      <h2 class="stage-name">${st.name}</h2>
+      <p class="venue">${st.venue}</p>
+      <span class="crowd">参加${fmtP(st.entrants)}人 ・ ${st.crowd}</span>
+    </div>
+    <div class="pips">${st.rounds.map((_, i) => `<i class="${i < G.round ? 'done' : i === G.round ? 'now' : ''}">${roundLabel(i, n)}</i>`).join('')}</div>
+    ${note}
+    <div class="card">
+      <p class="round-label">${roundLabel(G.round, n)} ・ 残り${fmtP(fieldAt(G.stage, G.round))}人 ・ 先に${need}勝</p>
+      <h3 class="opp-name">${opp.name}</h3>
+      <p class="opp-title">${opp.title}</p>
+      <p class="quote">「${opp.quote}」</p>
+      <div class="scout"><b>スカウティング</b>${opp.hint}</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" data-act="match">対戦する</button>
+  `, 'hub');
+}
+
+/* ---------- match ---------- */
+function pipsHtml(need, w, cls) { return `<span class="pp ${cls}${need > 5 ? ' s' : ''}">${Array.from({ length: need }, (_, i) => `<i class="${i < w ? 'on' : ''}"></i>`).join('')}</span>`; }
+function progHtml() {
+  const gi = globalIdx(G.stage, G.round);
+  let k = 0;
+  const cells = ROUNDS_N.map((n, s) => Array.from({ length: n }, (_, r) => { const i = k++; return `<i class="${i < gi ? 'done' : i === gi ? 'now' : ''}${r === 0 && s > 0 ? ' cut' : ''}"></i>`; }).join('')).join('');
+  return `<div class="prog" aria-label="全${TOTAL_MATCHES}試合中${gi + 1}試合目"><span>${gi + 1}/${TOTAL_MATCHES}</span><span class="bar">${cells}</span><span>${G.tries}回目</span></div>`;
+}
+function matchScreen() {
+  const st = STAGES[G.stage], opp = M.opp, n = st.rounds.length, last = G.round === n - 1;
+  show(`<div class="match">
+    ${progHtml()}
+    <div class="m-head">
+      <div><p class="round-label">${st.name} ・ ${roundLabel(G.round, n)} ・ 残り${fmtP(fieldAt(G.stage, G.round))}人</p>
+      <h3 class="opp-name">${opp.name}${last ? '<span class="boss">大会決勝</span>' : ''}</h3>
+      <p class="opp-sub">${opp.mook ? '' : opp.title + ' ・ '}「${opp.quote}」</p></div>
+      <button class="snd" data-act="snd" aria-pressed="${sndOn}">${sndLabel()}</button>
+    </div>
+    <div class="scout" style="font-size:13px"><b>相手の癖（スカウティング）</b>${opp.hint}</div>
+    <div class="score"><span class="rule">${M.need === 1 ? '1本勝負' : M.need + '本先取'}</span><span class="who">あなた</span><span id="pipsP">${pipsHtml(M.need, 0, 'p')}</span><span class="who">／</span><span id="pipsO">${pipsHtml(M.need, 0, 'o')}</span><span class="who">相手</span></div>
+    <div class="arena">
+      <div class="side"><div class="hand p" id="ph"><span>✊</span></div>あなた</div>
+      <div class="vs">VS</div>
+      <div class="side"><div class="hand o" id="oh"><span>✊</span></div>${opp.name.split(' ').pop()}</div>
+      <div class="banner" id="banner"></div>
+    </div>
+    <div><p class="msg" id="msg" aria-live="polite"></p>
+    <p class="hintline" id="hintline" aria-live="polite"></p></div>
+    <div class="picks">${[0, 1, 2].map(h => `<button class="pick" data-act="throw" data-h="${h}" id="pk${h}" aria-label="${HN[h]}を出す"><span class="e" aria-hidden="true">${HAND[h]}</span><span class="t">${HN[h]}</span></button>`).join('')}</div>
+    <div class="skills">
+      <button class="skill" id="kan" data-act="kan"></button>
+      <button class="skill" id="ki" data-act="ki"></button>
+    </div>
+    <p class="keys">キーボード：1 グー ／ 2 チョキ ／ 3 パー ／ Q 直感 ／ W 気合</p>
+  </div>`, 'match');
+}
+function refreshSkills() {
+  const kan = document.getElementById('kan'), ki = document.getElementById('ki');
+  if (!kan) return;
+  kan.innerHTML = `直感 ×${G.kan}<small>相手の手を予感（約${Math.round(KAN_ACC * 100)}%的中）</small>`;
+  kan.disabled = M.busy || M.hint !== null || G.kan <= 0;
+  ki.setAttribute('aria-pressed', String(M.armed));
+  ki.innerHTML = `気合 ×${G.ki}<small>${M.armed ? '発動中：次の1手は負けてもあいこ' : '次の1手、負けてもあいこに'}</small>`;
+  ki.classList.toggle('armed', M.armed);
+  ki.disabled = M.busy || (!M.armed && G.ki <= 0);
+  document.querySelectorAll('.pick').forEach(b => b.disabled = M.busy);
+}
+const $ = id => document.getElementById(id);
+function setMsg(t) { const e = $('msg'); if (e) e.textContent = t; }
+
+function startMatch() {
+  setStage(G.stage);
+  const st = STAGES[G.stage], opp = st.rounds[G.round];
+  M = { id: Date.now(), hist: [], opp, need: needFor(G.stage, G.round), pw: 0, ow: 0, p: [], o: [], res: [], n: 0, start: rnd3(), busy: false, armed: false, hint: null, pick: 0, lastDraw: false };
+  matchScreen();
+  nextRound();
+}
+function nextRound() {
+  M.pick = aiPick(M.opp, { p: M.p, o: M.o, res: M.res, gp: M.p, n: M.n, start: M.start });
+  M.hint = null; M.busy = false;
+  if (M.armed) { /* 気合は持ち越さない */ M.armed = false; }
+  $('banner').innerHTML = '';
+  document.querySelector('.arena').classList.remove('fw', 'fl', 'fd');
+  ['ph', 'oh'].forEach(id => { const e = $(id); e.className = 'hand ' + (id === 'ph' ? 'p' : 'o'); e.firstElementChild.textContent = '✊'; });
+  document.querySelectorAll('.pick').forEach(b => b.classList.remove('glow'));
+  $('hintline').textContent = '';
+  setMsg(M.lastDraw ? 'あいこ！ もう一度、手を選んで' : '手を選んで');
+  let coached = true; try { coached = !!localStorage.getItem('janken-coached'); } catch (e) {}
+  if (!coached && M.n === 0 && globalIdx(G.stage, G.round) === 0) $('hintline').textContent = '上の「相手の癖」を読んで、勝てそうな手を選ぼう';
+  refreshSkills();
+}
+function useKan() {
+  if (!M || scr !== 'match' || M.busy || M.hint !== null || G.kan <= 0) return;
+  G.kan--; SFX.kan();
+  const real = Math.random() < KAN_ACC;
+  const other = [0, 1, 2].filter(h => h !== M.pick);
+  M.hint = real ? M.pick : other[Math.floor(Math.random() * 2)];
+  $('hintline').textContent = `直感：相手は「${HN[M.hint]}」を出しそう（当たるのは約${Math.round(KAN_ACC * 100)}%）`;
+  const pk = $('pk' + beats(M.hint)); if (pk) pk.classList.add('glow');
+  refreshSkills();
+}
+function toggleKi() {
+  if (!M || scr !== 'match' || M.busy) return;
+  if (M.armed) { M.armed = false; G.ki++; }
+  else if (G.ki > 0) { M.armed = true; G.ki--; SFX.ki(); }
+  refreshSkills();
+}
+async function doThrow(h) {
+  if (!M || M.busy || scr !== 'match') return;
+  try { localStorage.setItem('janken-coached', '1'); } catch (e) {}
+  const id = M.id;
+  M.busy = true; refreshSkills();
+  const ph = $('ph'), oh = $('oh');
+  ph.firstElementChild.textContent = '✊'; oh.firstElementChild.textContent = '✊';
+  ph.classList.add('shake'); oh.classList.add('shake');
+  say(M.lastDraw ? 'あいこでしょ' : 'じゃんけんぽん');
+  setMsg(M.lastDraw ? 'あい、' : 'じゃん、'); SFX.jan(); await sleep(250);
+  if (M.id !== id) return; setMsg(M.lastDraw ? 'あい、こで、' : 'じゃん、けん、'); SFX.ken(); await sleep(250);
+  if (M.id !== id) return;
+  ph.classList.remove('shake'); oh.classList.remove('shake');
+  const oh_ = M.pick;
+  let r = judge(h, oh_), saved = false;
+  if (r === -1 && M.armed) { r = 0; saved = true; }
+  ph.firstElementChild.textContent = HAND[h]; oh.firstElementChild.textContent = HAND[oh_];
+  M.p.push(h); M.o.push(oh_); M.res.push(-r); M.n++; M.hist.push({ p: h, o: oh_, r });
+  G.gp.push(h); if (G.gp.length > 40) G.gp.shift();
+  const ar = document.querySelector('.arena');
+  SFX.pon();
+  if (r === 1) { M.pw++; G.stats.w++; ph.classList.add('win'); oh.classList.add('lose'); ar.classList.add('fw'); setTimeout(SFX.win, 90); buzz(30); }
+  else if (r === -1) { M.ow++; G.stats.l++; oh.classList.add('win'); ph.classList.add('lose'); ar.classList.add('fl'); setTimeout(SFX.lose, 90); buzz(140); }
+  else { G.stats.d++; ar.classList.add('fd'); setTimeout(saved ? SFX.saved : SFX.draw, 90); }
+  M.lastDraw = r === 0;
+  const bn = r === 1 ? ['w', '勝ち！'] : r === -1 ? ['l', '負け…'] : ['d', saved ? '気合で、あいこ！' : 'あいこ'];
+  $('banner').innerHTML = `<span class="${bn[0]}">${bn[1]}</span>`;
+  setMsg(`${HN[h]} 対 ${HN[oh_]}`);
+  $('pipsP').innerHTML = pipsHtml(M.need, M.pw, 'p');
+  $('pipsO').innerHTML = pipsHtml(M.need, M.ow, 'o');
+  M.armed = false;
+  await sleep(M.need === 1 ? 600 : 800);
+  if (M.id !== id) return;
+  if (M.pw >= M.need) return matchWon();
+  if (M.ow >= M.need) return matchLost();
+  nextRound();
+}
+async function matchWon() {
+  G.stats.mw++;
+  const st = STAGES[G.stage];
+  M.busy = true;
+  setMsg('勝ち上がり！'); SFX.matchWin(G.stage); buzz([30, 40, 60]); $('banner').innerHTML = '<span class="w">勝利！</span>';
+  await sleep(M.need === 1 ? 300 : 500);
+  G.round++;
+  if (G.round >= st.rounds.length) return stageClear();
+  startMatch();
+}
+async function matchLost() {
+  G.stats.ml++;
+  M.busy = true;
+  setMsg('惜敗…'); $('banner').innerHTML = '<span class="l">敗れた…</span>';
+  await sleep(600);
+  eliminated();
+}
+
+/* ---------- stage clear / out / champion ---------- */
+function stageClear() {
+  const st = STAGES[G.stage];
+  if (G.stage === STAGES.length - 1) return champion();
+  const next = STAGES[G.stage + 1];
+  show(`
+    <div class="spacer"></div>
+    <div class="center" style="display:flex;flex-direction:column;gap:12px;align-items:center">
+      <p class="kicker">${st.name} 優勝</p>
+      <h2 class="big">${st.name}<br>制覇！</h2>
+      <p class="muted">${fmtP(st.entrants)}人が、${fmtP(fieldAt(G.stage, st.rounds.length))}人に絞られた。${['町内の勝者が、次は県の看板を背負う。','街から人が消えた。みんなテレビの前にいる。','株価もニュースも、じゃんけんの話しかしない。','国境を越えて、握手より先に拳が出る。'][G.stage]}</p>
+      <div class="reward"><span class="chip">直感・気合 <b>補充</b></span></div>
+    </div>
+    <div class="card" style="margin-top:8px"><p class="round-label">NEXT STAGE</p><h3 class="opp-name">${next.name}</h3><p class="opp-title">${next.venue} ／ ${next.crowd}</p></div>
+    <div class="spacer"></div>
+    <button class="btn" data-act="next">${next.name}へ進む</button>
+  `, 'clear');
+  SFX.clear(G.stage); confetti(false);
+}
+function saveBest(f) { try { const b = +localStorage.getItem('janken-best') || Infinity; if (f < b) { localStorage.setItem('janken-best', String(f)); return b !== Infinity; } } catch (e) {} return false; }
+function eliminated() {
+  const st = STAGES[G.stage];
+  const fld = fieldAt(G.stage, G.round);
+  const isBest = saveBest(fld); SFX.out();
+  const left = st.rounds.length - G.round, nextName = G.stage < STAGES.length - 1 ? STAGES[G.stage + 1].name : '世界王者';
+  setStage(G.stage);
+  show(`
+    <div class="spacer"></div>
+    <div class="center" style="display:flex;flex-direction:column;gap:12px;align-items:center">
+      <p class="kicker">${st.name} ${roundLabel(G.round, st.rounds.length)}で敗退</p>
+      ${isBest ? '<span class="newbest">自己ベスト更新</span>' : ''}
+      <h2 class="big">夢は、<br>ここまで。</h2>
+      <p class="muted">${st.rounds[G.round].name}に敗れた。${globalIdx(G.stage, G.round) === 0 ? '初戦敗退。まだ誰の記憶にも残っていない。' : `世界${fmtP(2 ** T_ROUNDS)}人のうち、${fmtP(fld)}人まで残った。${topText(fld)}。`}</p>
+    </div>
+    <div class="card"><p class="round-label">${st.rounds[G.round].name}のひとこと</p><p class="quote" style="font-size:19px">「${st.rounds[G.round].win}」</p>
+      <p class="muted" style="font-size:13px">${nextName}まで、あと${left}勝だった。${globalIdx(G.stage, G.round)}試合を勝ち抜いた。</p></div>
+    <button class="btn" data-act="retry">地区大会から出直す</button>
+    ${shareBtn(`じゃんけん世界大会、${st.name}の${roundLabel(G.round, st.rounds.length)}で敗退（${globalIdx(G.stage, G.round) === 0 ? '初戦' : topText(fld)}・${G.tries}回目）。${st.rounds[G.round].name}「${st.rounds[G.round].win}」 #じゃんけん世界大会`)}
+    <button class="btn ghost" data-act="home">タイトルへ戻る</button>
+  `, 'out');
+}
+function champion(preview) {
+  if (!preview) saveBest(1);
+  if (!preview) try { localStorage.setItem('janken-champ', String((+localStorage.getItem('janken-champ') || 0) + 1)); } catch (e) {}
+  const s = G.stats, tot = s.w + s.l;
+  const rate = tot ? Math.round(s.w / tot * 100) : 0;
+  setStage(4);
+  show(`
+    <div class="spacer"></div>
+    <div class="cert">
+      <p class="kicker">WORLD CHAMPION</p>
+      <h2 class="big">世界王者</h2>
+      <p class="disp" style="font-size:26px;color:var(--ink)">賞金 100億ドル 獲得</p>
+      <p>約81億人の頂点。${TOTAL_MATCHES}試合を、一度も負けずに勝ち抜いた。</p>
+      <p class="muted" style="font-size:14px">ゼロは帽子を取り、静かに言った。「……退屈じゃなかった。ありがとう」<br>翌朝、工場が動き出した。学校も再開した。81億人は、少しだけ手が痛かった。</p>
+      <div class="stats">
+        <div><b>${s.mw}</b><small>勝ち上がり</small></div>
+        <div><b>${G.tries}</b><small>挑戦回数</small></div>
+        <div><b>${s.w + s.l + s.d}</b><small>総手数</small></div>
+        <div><b>${rate}%</b><small>1手ごとの勝率</small></div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    ${shareBtn(`じゃんけん世界大会、全${TOTAL_MATCHES}試合を勝ち抜いて世界王者に！賞金100億ドル獲得（${G.tries}回目の挑戦） #じゃんけん世界大会`)}
+    <button class="btn ghost" data-act="home">もう一度、世界を獲る</button>
+  `, 'champ');
+  SFX.champ(); confetti(true);
+}
+
+/* ---------- confetti ---------- */
+let fxToken = 0;
+function confetti(big) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const tok = ++fxToken, home = scr;
+  const cv = $('fx'), c = cv.getContext('2d');
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  const colors = big ? ['#ffd45e', '#fff3c4', '#f7a942', '#ff4d5a'] : [getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#fff', '#f3efe6'];
+  const N = big ? 220 : 110, P = [];
+  for (let i = 0; i < N; i++) P.push({ x: Math.random() * cv.width, y: -Math.random() * cv.height * 0.6, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, s: (4 + Math.random() * 7) * devicePixelRatio, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: colors[i % colors.length] });
+  const t0 = performance.now(), dur = big ? 6000 : 2800;
+  (function f(t) {
+    const e = t - t0; c.clearRect(0, 0, cv.width, cv.height);
+    if (e > dur || tok !== fxToken || scr !== home) { c.clearRect(0, 0, cv.width, cv.height); return; }
+    P.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += p.vr; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.globalAlpha = Math.max(0, 1 - e / dur); c.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66); c.restore(); });
+    requestAnimationFrame(f);
+  })(t0);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (performance.now() < lockUntil && b.dataset.act !== 'snd') return;
+  ac(); if (!['throw', 'kan', 'ki', 'snd'].includes(b.dataset.act)) SFX.tap();
+  switch (b.dataset.act) {
+    case 'snd': toggleSnd(); break;
+    case 'start': { newGame(); let seen = false; try { seen = !!localStorage.getItem('janken-story'); localStorage.setItem('janken-story', '1'); } catch (e) {} seen ? startMatch() : story(0); break; }
+    case 'intro': newGame(); story(0); break;
+    case 'story': story(+b.dataset.i); break;
+    case 'go': startMatch(); break;
+    case 'copy': copyTweet(); break;
+    case 'match': startMatch(); break;
+    case 'throw': doThrow(+b.dataset.h); break;
+    case 'kan': useKan(); break;
+    case 'ki': toggleKi(); break;
+    case 'next': G.kan = Math.max(G.kan, START_KAN); G.ki = Math.max(G.ki, START_KI); G.stage++; G.round = 0; startMatch(); break;
+    case 'retry': newGame(G.tries + 1); startMatch(); break;
+    case 'home': title(); break;
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (scr !== 'match' || !M) return;
+  const k = e.key.toLowerCase();
+  const map = { '1': 0, '2': 1, '3': 2, 'a': 0, 's': 1, 'd': 2 };
+  if (k in map) { e.preventDefault(); ac(); doThrow(map[k]); }
+  else if (k === 'q') { ac(); useKan(); }
+  else if (k === 'w') { ac(); toggleKi(); }
+});
+
+/* ---------- boot ---------- */
+function boot() {
+  if (location.hash === '#ending') { newGame(3); G.stage = 4; G.round = 6; G.stats = { w: 62, l: 48, d: 51, mw: 33, ml: 2 }; return champion(true); }
+  title();
+}
+boot();
+</script>
+</body>
+</html>
